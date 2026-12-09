@@ -20,3 +20,6 @@ dist/
 # SQLite database
 *.db
 *.db-journal
+# Arquivos auxiliares que o SQLite pode criar ao utilizar o modo WAL.
+*.db-wal
+*.db-shm

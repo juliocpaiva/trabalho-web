@@ -1,23 +1,23 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
+// Define o banco e o modelo inicial do Mini BID, ainda sem o cadastro de clubes.
+// O cliente gerado permite acessar o SQLite pelos Services nas próximas etapas.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
 
+// A URL de conexão é lida do .env pelo arquivo prisma.config.ts.
 datasource db {
   provider = "sqlite"
 }
 
+// Preserva os atributos da base adaptada; as regras de negócio virão depois.
+// imagem guarda o endereço da imagem e posicao guarda o texto da posição.
 model Jogador {
   id        Int      @id @default(autoincrement())
   nome      String
   imagem    String
   numero    Int
   posicao   String
+  // Registra automaticamente a data de cadastro de cada jogador.
   createdAt DateTime @default(now())
 }

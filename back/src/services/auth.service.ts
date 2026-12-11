@@ -1,7 +1,14 @@
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 import { prisma } from "../prisma/client.js";
 
-// Centraliza o cadastro do clube e a geração do hash, sem implementar autenticação.
+// Interrompe a inicialização com uma orientação clara, sem utilizar uma chave padrão.
+if (!process.env.JWT_SECRET || !process.env.JWT_SECRET.trim()) {
+    throw new Error("Configure JWT_SECRET no arquivo .env antes de iniciar a API.");
+}
+const jwtSecret = process.env.JWT_SECRET;
+
+// Centraliza o cadastro, a verificação das credenciais e a geração do token do clube.
 export class AuthService {
 
     // Recebe os campos já validados e normalizados, sem a confirmação da senha.
@@ -40,5 +47,25 @@ export class AuthService {
                 createdAt: true,
             },
         });
+    }
+
+    // Busca pelo usuário já validado; a senha mantém os espaços recebidos no cadastro.
+    async login(usuario: string, senha: string) {
+        const clube = await prisma.clube.findUnique({
+            where: { usuario },
+            select: { id: true, senha: true },
+        });
+
+        // A mesma mensagem evita revelar se o usuário existe ou se somente a senha falhou.
+        if (!clube || !await bcrypt.compare(senha, clube.senha)) {
+            throw new Error("Usuário ou senha inválidos.");
+        }
+
+        // O payload contém apenas o ID; iat e exp são preenchidos pela biblioteca.
+        const token = jwt.sign({ id: clube.id }, jwtSecret, {
+            algorithm: "HS256",
+            expiresIn: "1d",
+        });
+        return { token };
     }
 }

@@ -23,3 +23,10 @@ export const clubeSchema = z.object({
     message: "A senha e a confirmação devem ser iguais.",
     path: ["confSenha"],
 });
+
+// Reutiliza as políticas de cadastro: usuário com trim e case preservado, senha sem trim.
+// No login não há nome, e-mail ou confirmação, mas o mínimo e o limite BCrypt são os mesmos.
+export const loginSchema = z.object({
+    usuario: clubeSchema.shape.usuario,
+    senha: clubeSchema.shape.senha,
+});

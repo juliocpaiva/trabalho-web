@@ -23,3 +23,30 @@ dist/
 # Arquivos auxiliares que o SQLite pode criar ao utilizar o modo WAL.
 *.db-wal
 *.db-shm
+
+# Outras extensões de SQLite e seus arquivos auxiliares.
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Arquivos temporários de desenvolvimento e testes.
+tmp/
+temp/
+.cache/
+*.tmp
+
+# Credenciais e chaves privadas locais.
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+id_ecdsa
+credentials*.json
+service-account*.json

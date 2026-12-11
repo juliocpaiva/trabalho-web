@@ -1,5 +1,4 @@
-// Define o banco e o modelo inicial do Mini BID, ainda sem o cadastro de clubes.
-// O cliente gerado permite acessar o SQLite pelos Services nas próximas etapas.
+// Define as entidades do Mini BID e gera o cliente utilizado pelos Services.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,8 +9,19 @@ datasource db {
   provider = "sqlite"
 }
 
-// Preserva os atributos da base adaptada; as regras de negócio virão depois.
-// imagem guarda o endereço da imagem e posicao guarda o texto da posição.
+// Um clube representa um usuário; e-mail e nome de usuário são únicos no banco.
+// senha guarda somente o hash BCrypt, sem a confirmação recebida no cadastro.
+model Clube {
+  id        Int       @id @default(autoincrement())
+  nome      String
+  usuario   String    @unique
+  email     String    @unique
+  senha     String
+  jogadores Jogador[]
+  createdAt DateTime  @default(now())
+}
+
+// Preserva os atributos do jogador; imagem e posicao continuam armazenadas como texto.
 model Jogador {
   id        Int      @id @default(autoincrement())
   nome      String
@@ -20,4 +30,8 @@ model Jogador {
   posicao   String
   // Registra automaticamente a data de cadastro de cada jogador.
   createdAt DateTime @default(now())
+  // Transição sem autenticação: preserva jogadores sem clube e o CRUD das Etapas 2 e 3.
+  // Na Etapa 6, o vínculo será obrigatório e virá do clube autenticado, não do corpo HTTP.
+  clubeId   Int?
+  clube     Clube?   @relation(fields: [clubeId], references: [id])
 }

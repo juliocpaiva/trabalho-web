@@ -1,8 +1,10 @@
 # Mini BID — Back-end
 
-**Estado atual: Etapa 2 concluída.** Os cinco métodos de JogadorService estão implementados e foram testados diretamente em um SQLite separado. Controllers e endpoints continuam pendentes para a Etapa 3. Consulte o [relatório da Etapa 2](#etapa-2) ao final deste arquivo.
+**Estado atual: Etapas 3 e 4 concluídas.** O CRUD de jogadores por HTTP e o cadastro de clubes estão implementados e testados em bancos separados. O servidor escuta somente em 127.0.0.1:3001. O relacionamento com clube é temporariamente opcional. Login e autorização ainda não existem.
 
-O registro abaixo, nas seções 1 a 13, preserva o diagnóstico e os resultados da Etapa 1. As referências a Services vazios e pendências dessa etapa descrevem aquele momento; o estado atual dos Services está no relatório da Etapa 2.
+Relatórios: [Etapa 2](#etapa-2), [Etapa 3](#etapa-3), [Etapa 4](#etapa-4) e [contrato atual da API e guia de apresentação](#api-atual).
+
+Os registros anteriores preservam o estado do projeto em cada etapa. As referências a Services vazios ou a endpoints ainda não implementados descrevem momentos anteriores. Para configurar e integrar a versão atual, consulte o guia ao final.
 
 ## Registro da Etapa 1 de 8
 
@@ -482,3 +484,375 @@ feat(back): implementa CRUD de jogadores no service
 ~~~
 
 Mensagem apenas sugerida. Nenhum commit ou push foi realizado. A Etapa 2 está concluída; o desenvolvimento para aqui até nova autorização para a Etapa 3.
+
+## Etapa 3
+
+Controllers e Routes, concluídos e testados em 10/12/2026 antes do início da Etapa 4. O estado inicial estava limpo, no commit 4b9e54a. O JogadorService da Etapa 2 foi revisado e preservado integralmente.
+
+### Comparação, arquivos e decisões
+
+Foram utilizadas as referências obrigatórias: [Aula 15 incompleta](https://github.com/philcisco-classroom/aula-15-crud-backend-filmes-incompleto), [Aula 15 completa](https://github.com/philcisco-classroom/aula-15-crud-backend-filmes), [Aula 16 completa](https://github.com/philcisco-classroom/aula-16-nextjs-crud), [Aula 17 incompleta](https://github.com/philcisco-classroom/aula-17-backend-autenticacao-incompleto), [Aula 17 completa](https://github.com/philcisco-classroom/aula-17-backend-autenticacao) e [Aula 18](https://github.com/philcisco-classroom/aula-18-frontend-autencicacao).
+
+A Aula 15 mantém a instância do Service fora da classe, recebe Request/Response, lê req.body, converte req.params.id com Number e delega a persistência. Essa organização foi mantida. Foram acrescentadas as validações e respostas solicitadas, pois o exemplo original não oferece esse tratamento completo.
+
+| Arquivo modificado | Alteração e justificativa |
+| --- | --- |
+| src/controller/jogador.controller.ts | Cinco métodos HTTP, validação dos dados e respostas 200/201/400/404/409/500 |
+| src/routes/jogador.routes.ts | Cinco endpoints relativos ao prefixo já registrado |
+| src/app.ts | Comentários sobre JSON, CORS e registro das rotas |
+| src/server.ts | Escuta restrita a 127.0.0.1 para o desenvolvimento local sem autenticação |
+| README.md | Registro dos testes, contrato e explicações |
+
+O Controller seleciona somente nome, imagem, numero e posicao. Nome, imagem e posição devem ser textos não vazios; numero deve ser inteiro compatível com Int32. IDs devem ser inteiros positivos compatíveis com o modelo. O limite técnico Int32 não implementa a regra de camisa 1–99: zero, números fora desse intervalo e posições livres continuam permitidos nesta fase.
+
+create responde 201 após persistir. findAll responde com um array JSON. findById responde com o objeto ou 404. update e delete usam o ID da URL; P2025 vira 404. P2002, quando aplicável, vira 409. Demais erros de persistência recebem 500 genérico, sem consultas ou mensagens internas. Pequenos métodos privados reutilizam a validação e a tradução de erros dentro do próprio Controller, sem outra camada.
+
+As Routes usam funções que chamam a instância do Controller. Isso preserva this para seus métodos auxiliares; não foram acrescentados middlewares de autenticação. Os caminhos internos são / e /:id, sem duplicar /jogadores.
+
+### Testes da Etapa 3
+
+Foram executados npm run build e o script temporário Python node_modules/.cache/mini-bid-etapa3-http.py --skip-build. O build foi executado separadamente; --skip-build não foi contado como compilação. O script usou urllib, um servidor real node dist/server.js e SQLite exclusivo em cache, preparado pelo Prisma com DATABASE_URL no processo e RUST_LOG=info. Não foi criada infraestrutura de testes no código autoral.
+
+| Verificação solicitada | Resultado efetivamente observado |
+| --- | --- |
+| 1. Cadastro | POST 201; campos extras id, createdAt e clubeId ignorados |
+| 2. Listagem | GET 200 com array contendo o jogador |
+| 3. Consulta por ID | GET 200 com o registro correspondente |
+| 4. Atualização | PUT 200; quatro campos alterados, ID/data preservados |
+| 5. Exclusão | DELETE 200; consulta posterior 404 |
+| 6. Consulta inexistente | 404 |
+| 7. Atualização inexistente | 404 |
+| 8. Exclusão inexistente | 404 |
+| 9. ID inválido | 400 em GET/PUT/DELETE para texto, zero, negativo, fração e excesso de Int32 |
+| 10. Campo obrigatório ausente | 400 |
+| 11. Tipo incompatível | 400; também conferido no PUT |
+| 12. Persistência após reinício | Jogador recuperado depois de encerrar e iniciar outro processo Node |
+| 13. Compilação | npm run build, saída 0 |
+
+Um banco separado sem tabelas também foi utilizado para conferir HTTP 500 genérico sem detalhes internos. Após restringir a escuta, outro build passou, GET /jogadores respondeu 200 e a inspeção da conexão confirmou somente 127.0.0.1:3001. Todos os processos próprios de teste foram encerrados.
+
+Os registros temporários foram removidos individualmente. O hash de dev.db antes e depois dos testes da Etapa 3 permaneceu 1fc3fdc39d4e21e4cb87146f2341051c57fb6866919e4dedacf36e71e0597804. Evidência local ignorada pelo Git: node_modules/.cache/mini-bid-etapa3-8acfe95fc30b-resultados.json. O resumo de aprovação foi apresentado antes do início da Etapa 4.
+
+Sugestão de commit da Etapa 3:
+
+~~~text
+feat(back): implementa controllers e rotas de jogadores
+~~~
+
+## Etapa 4
+
+Modelagem e cadastro de clubes, concluídos em 10/12/2026 após a validação da Etapa 3.
+
+### Comparação, arquivos e dependências
+
+A referência principal é a Aula 17: classe AuthService, consulta prévia de duplicidade, bcrypt.hash com custo 10, Prisma e seleção dos dados públicos. O modelo User–Filme foi adaptado para Clube–Jogador. Nome, usuário único, normalização do e-mail, confirmação de senha, validação no back-end e respostas 201/409 são adaptações exigidas pelo Mini BID. O Zod segue a abordagem didática da Aula 18, aplicado agora no servidor.
+
+| Arquivo | Alteração |
+| --- | --- |
+| prisma/schema.prisma | Modelo Clube, unicidade de email/usuario e vínculo opcional de Jogador |
+| src/schemas/clube.schema.ts | Novo: contrato Zod e normalização dos dados |
+| src/services/auth.service.ts | Novo: cadastro, verificações de duplicidade, BCrypt e retorno seguro |
+| src/controller/auth.controller.ts | Novo: safeParse, seleção de campos e respostas HTTP |
+| src/routes/auth.routes.ts | Novo: somente POST /create, sob /auth |
+| src/app.ts | Registro de /auth e configuração dos erros padrão sem stack |
+| package.json e package-lock.json | Somente as dependências necessárias ao cadastro |
+| README.md | Modelagem, contrato para o front-end e resultados |
+
+Foram adicionados bcrypt 6.0.0, zod 4.4.3 e @types/bcrypt 6.0.0, com versões fixadas. A comparação do lockfile confirmou que nenhuma versão de pacote já existente foi alterada; node-gyp-build foi acrescentado como dependência do BCrypt. Não foram instalados JWT ou Cookie Parser.
+
+### Modelo, chaves e transição
+
+Clube possui id Int autoincrementado, nome String, usuario String único, email String único, senha String contendo o hash, jogadores Jogador[] e createdAt DateTime automático. Não existe coluna confSenha.
+
+A chave primária Clube.id identifica cada clube. Jogador.clubeId é a chave estrangeira que referencia esse ID. O relacionamento é 1:N: um clube pode ter vários jogadores, e um jogador se associa a apenas um clube. No Prisma, Clube.jogadores representa a coleção e Jogador.clube usa @relation com fields: [clubeId] e references: [id].
+
+Nesta transição, clubeId Int? e clube Clube? permitem jogador ainda sem clube. Isso preserva o CRUD sem autenticação e quaisquer jogadores anteriores. O Controller continua ignorando clubeId enviado pelo cliente; nenhum clube fixo foi criado. Os testes relacionaram jogadores a um clube de teste diretamente pelo Prisma, sem acrescentar um endpoint provisório para esse vínculo.
+
+Na Etapa 6 será necessário revisar os registros sem clube, estabelecer uma migração segura, tornar o vínculo obrigatório e obtê-lo exclusivamente do clube autenticado. Não se deve atribuir um clube real arbitrariamente a registros antigos.
+
+### Validações e armazenamento de senha
+
+As validações ficam em src/schemas/clube.schema.ts e são aplicadas por AuthController.create antes de chamar o Service:
+
+- nome e usuario: strings obrigatórias, com trim e pelo menos um caractere;
+- email: string obrigatória, trim e lowercase antes de validar, consultar e persistir;
+- senha: string com no mínimo quatro caracteres e que não seja formada só por espaços;
+- senha: no máximo 72 bytes UTF-8, para evitar o truncamento técnico do BCrypt;
+- confSenha: obrigatória e igual à senha; permanece apenas na validação;
+- campos adicionais: descartados pelo contrato e não encaminhados ao Prisma.
+
+O mínimo de quatro caracteres preserva a compatibilidade com o requisito oficial. Não foi exigida senha exclusivamente numérica nem adotado o mínimo de seis do formulário de exemplo. Os espaços de uma senha válida são preservados, sem trim silencioso. O máximo de 72 bytes trata a limitação do algoritmo; não é uma exigência de complexidade. Referência: [BCrypt e limite de bytes](https://github.com/kelektiv/node.bcrypt.js#security-issues-and-concerns).
+
+O nome de usuário é aparado, mas conserva maiúsculas/minúsculas; a unicidade atual do SQLite é sensível a essa diferença. O e-mail é sempre normalizado para minúsculas. Essa política deverá permanecer coerente com o futuro login.
+
+AuthService.create consulta email e usuario separadamente. Se ambos estiverem disponíveis, gera o hash com bcrypt.hash(senha, 10) e grava somente nome, usuario, email e hash. O salt é gerado pelo BCrypt. O select devolve apenas id, nome, usuario, email e createdAt, impedindo o retorno da senha armazenada.
+
+As verificações prévias dão mensagens claras, mas não eliminam corridas entre requisições. Por isso, @unique protege também o banco, e P2002 é traduzido em HTTP 409 pelo Controller. Apenas as duas mensagens controladas de duplicidade do Service podem ser expostas; outros erros recebem resposta genérica.
+
+### Atualização segura do SQLite
+
+Antes da alteração, uma leitura confirmou zero jogadores e ausência da tabela Clube. Foi criada uma cópia de segurança em node_modules/.cache/mini-bid-antes-etapa4-81f542519c3a.db. Depois foram executados, sem flags de perda de dados:
+
+~~~powershell
+$env:RUST_LOG = 'info'
+npx --no-install prisma validate
+npx --no-install prisma db push
+npx --no-install prisma generate
+npm run build
+~~~
+
+Todos terminaram com saída 0. db push sincronizou a estrutura do arquivo existente, sem reset. A conferência posterior encontrou os jogadores preservados, zero clubes no banco de desenvolvimento e a chave estrangeira esperada. O hash do arquivo mudou por causa da alteração autorizada do schema; durante os testes subsequentes ele permaneceu inalterado.
+
+O banco normal continua sendo D:\projeto final\back\dev.db, configurado por DATABASE_URL="file:./dev.db" em back/.env. prisma.config.ts configura o CLI; src/prisma/client.ts cria o adapter e o cliente utilizados pela aplicação. Não foi alterado o arquivo .env.
+
+### Testes da Etapa 4
+
+Foram executados npm run build e python -u -X utf8 node_modules/.cache/mini-bid-etapa4-http.py --skip-build. A compilação foi verificada pelo comando executado separadamente. O script criou outro SQLite exclusivo, iniciou o JavaScript compilado e utilizou requisições HTTP reais. Consultas auxiliares pelo Prisma e BCrypt verificaram o armazenamento sem imprimir senha ou hash.
+
+| Verificação solicitada | Resultado efetivamente observado |
+| --- | --- |
+| 1. Cadastro válido | 201 e somente os cinco campos públicos |
+| 2. E-mail duplicado | 409, inclusive após normalização |
+| 3. Usuário duplicado | 409 |
+| 4. Sem nome | 400 |
+| 5. Sem usuário | 400 |
+| 6. E-mail inválido | 400 |
+| 7. Sem senha | 400 |
+| 8. Senha abaixo do mínimo | 400 |
+| 9. Senhas diferentes | 400 |
+| 10. Campos só com espaços | 400 |
+| 11. Persistência do clube | Registro encontrado depois de reiniciar o servidor |
+| 12. Senha como hash | BCrypt compare válido, custo 10 e espaços originais preservados |
+| 13. Confirmação ausente no banco | PRAGMA confirmou que não existe coluna confSenha |
+| 14. Resposta sem senha/hash | Verificado o conjunto exato de campos públicos |
+| 15. Relacionamento | Um clube com dois jogadores; FK inválida gerou P2003 |
+| 16. Compatibilidade | Os cinco endpoints de jogadores continuaram funcionando |
+| 17. Compilação | npm run build, saída 0 |
+
+Também passaram: tipos incompatíveis e confirmação ausente; senha de quatro caracteres; senha de 72 bytes aceita e excesso de 73 bytes ou conteúdo multibyte rejeitado; duas requisições concorrentes produzindo um 201 e um 409; restrições únicas de email/usuario gerando P2002 no banco; ID/data/campos extras ignorados; clubeId arbitrário ignorado no POST e PUT; login/logout inexistentes, sem criação de cookies; erro de persistência retornando 500 genérico.
+
+JSON malformado foi enviado a POST /auth/create e POST /jogadores e recebeu 400 sem stack, caminhos ou detalhes internos. Para isso foi configurado somente o ambiente do Express como production, usando o tratamento padrão já fornecido pelo framework, sem novo middleware de erro. As respostas dos Controllers continuam em JSON; erros de sintaxe do parser podem usar HTML genérico. Referência: [tratamento padrão do Express](https://expressjs.com/en/guide/error-handling/).
+
+Todos os registros temporários foram removidos individualmente, as conexões foram encerradas e os servidores próprios de teste foram parados. dev.db permaneceu com zero jogadores e zero clubes. Seu SHA-256 antes/depois dos testes da Etapa 4 foi 19bf17ecf82cd7749c4e5ab24234ba9f4d2e5f2381b59967bf45a12bd7593501. Evidência local: node_modules/.cache/mini-bid-etapa4-763c0bf8c799-resultados.json, ignorada pelo Git.
+
+Sugestão de commit da Etapa 4:
+
+~~~text
+feat(back): adiciona modelagem e cadastro seguro de clubes
+~~~
+
+## API atual
+
+### Arquivos, diretórios e configuração
+
+~~~text
+back/
+├── .env                         # Local, ignorado pelo Git
+├── .env.example
+├── dev.db                       # SQLite local, ignorado pelo Git
+├── package.json
+├── package-lock.json
+├── prisma.config.ts
+├── tsconfig.json
+├── README.md
+├── LICENSE
+├── .gitignore
+├── prisma/
+│   └── schema.prisma            # Modelos Clube e Jogador
+└── src/
+    ├── server.ts                # Porta 3001, escuta em 127.0.0.1
+    ├── app.ts                   # Express, JSON, CORS e prefixos
+    ├── controller/
+    │   ├── jogador.controller.ts
+    │   └── auth.controller.ts
+    ├── routes/
+    │   ├── jogador.routes.ts
+    │   └── auth.routes.ts
+    ├── services/
+    │   ├── jogador.service.ts
+    │   └── auth.service.ts
+    ├── schemas/
+    │   └── clube.schema.ts      # Validação Zod do cadastro
+    ├── prisma/
+    │   └── client.ts            # Conexão pelo adapter SQLite
+    └── generated/prisma/        # Gerado e ignorado pelo Git
+~~~
+
+node_modules/ e dist/ também permanecem ignorados. As validações básicas de jogador ficam no JogadorController; as de clube ficam no schema Zod. A única alteração no JogadorService continua sendo a implementação já entregue na Etapa 2.
+
+Para instalar a versão atual a partir do lockfile neste ambiente:
+
+~~~powershell
+cd 'D:\projeto final\back'
+npm ci --ignore-scripts --no-audit --no-fund
+npm rebuild better-sqlite3@12.11.1 @prisma/engines prisma esbuild bcrypt --no-audit --no-fund
+if (-not (Test-Path -LiteralPath '.env')) {
+    Copy-Item -LiteralPath '.env.example' -Destination '.env'
+}
+npx --no-install prisma validate
+$miniBidRustLog = $env:RUST_LOG
+try {
+    $env:RUST_LOG = 'info'
+    npx --no-install prisma db push
+} finally {
+    $env:RUST_LOG = $miniBidRustLog
+}
+npx --no-install prisma generate
+npm run build
+npm run dev
+~~~
+
+Esse bloco serve para configuração; não é necessário reinstalar as dependências já preparadas nesta revisão. Em um banco com dados, revise mudanças de schema antes de db push e não utilize --force-reset ou --accept-data-loss.
+
+Os comandos de instalação efetivamente executados nesta etapa foram npm install --save-exact bcrypt@6.0.0 zod@4.4.3 --ignore-scripts --no-audit --no-fund, npm install --save-dev --save-exact @types/bcrypt@6.0.0 --ignore-scripts --no-audit --no-fund e npm rebuild bcrypt --no-audit --no-fund. Todos passaram. npm ls --depth=0 e a comparação do lockfile confirmaram as versões.
+
+### Endpoints e exemplos para o front-end
+
+A URL base é http://localhost:3001, na própria máquina. O front-end pode manter NEXT_PUBLIC_API_URL=http://localhost:3001 e enviar Content-Type: application/json. CORS permanece sem credenciais ou cookies; a configuração definitiva será feita na Etapa 5.
+
+| Método | Endpoint | Finalidade | Sucesso |
+| --- | --- | --- | --- |
+| GET | /jogadores | Listar todos | 200 com array JSON |
+| GET | /jogadores/:id | Consultar por ID | 200 com objeto JSON |
+| POST | /jogadores | Cadastrar | 201 com message |
+| PUT | /jogadores/:id | Atualizar os quatro atributos | 200 com message |
+| DELETE | /jogadores/:id | Excluir | 200 com message |
+| POST | /auth/create | Cadastrar clube | 201 com objeto público do clube |
+
+Exemplos ilustrativos: IDs e datas são gerados e variam a cada banco. GET e DELETE não precisam de corpo. POST /jogadores recebe:
+
+~~~json
+{
+  "nome": "Jogador Exemplo",
+  "imagem": "https://example.com/jogador.png",
+  "numero": 10,
+  "posicao": "Meio-campista"
+}
+~~~
+
+Resposta 201:
+
+~~~json
+{"message":"Jogador cadastrado com sucesso."}
+~~~
+
+GET /jogadores responde 200:
+
+~~~json
+[
+  {
+    "id": 1,
+    "nome": "Jogador Exemplo",
+    "imagem": "https://example.com/jogador.png",
+    "numero": 10,
+    "posicao": "Meio-campista",
+    "createdAt": "2026-12-10T12:00:00.000Z",
+    "clubeId": null
+  }
+]
+~~~
+
+GET /jogadores/1 retorna o mesmo objeto, sem o array. O campo clubeId pode ser null nesta transição e não é um campo aceito do cliente no cadastro ou edição.
+
+PUT /jogadores/1 recebe os quatro campos, mesmo que só um tenha mudado:
+
+~~~json
+{
+  "nome": "Jogador Exemplo Editado",
+  "imagem": "https://example.com/jogador-editado.png",
+  "numero": 11,
+  "posicao": "Atacante"
+}
+~~~
+
+Resposta 200: {"message":"Jogador atualizado com sucesso."}. DELETE /jogadores/1 responde 200 com {"message":"Jogador excluído com sucesso."}. ID e createdAt não são alteráveis.
+
+POST /auth/create recebe:
+
+~~~json
+{
+  "nome": "Clube de Futebol",
+  "usuario": "clubefc",
+  "email": "contato@clubefc.com",
+  "senha": "123456",
+  "confSenha": "123456"
+}
+~~~
+
+Resposta 201:
+
+~~~json
+{
+  "id": 1,
+  "nome": "Clube de Futebol",
+  "usuario": "clubefc",
+  "email": "contato@clubefc.com",
+  "createdAt": "2026-12-10T12:00:00.000Z"
+}
+~~~
+
+Exemplos de erro, com corpo JSON {"error":"mensagem"}:
+
+| Situação | HTTP | Exemplo de corpo |
+| --- | --- | --- |
+| ID inválido | 400 | {"error":"ID de jogador inválido."} |
+| Jogador inexistente | 404 | {"error":"Jogador não encontrado."} |
+| Cadastro sem nome de clube | 400 | {"error":"Informe o nome do clube."} |
+| Senha muito curta | 400 | {"error":"A senha deve ter no mínimo 4 caracteres."} |
+| E-mail duplicado | 409 | {"error":"E-mail já cadastrado."} |
+| Usuário duplicado | 409 | {"error":"Nome de usuário já cadastrado."} |
+| Conflito simultâneo | 409 | {"error":"E-mail ou nome de usuário já cadastrado."} |
+| Falha interna no cadastro | 500 | {"error":"Não foi possível cadastrar o clube."} |
+
+O front-end deverá conferir response.ok/status e tratar error nas respostas de falha. As mutações de jogador devolvem message, enquanto as consultas devolvem dados diretamente. O UpdateJogadorDTO, formulário e envio de PUT precisam aceitar nome, imagem, numero e posicao. O cadastro de clube deverá enviar os cinco campos, incluindo confSenha; o exemplo da Aula 18 envia apenas email/senha e não pode ser utilizado sem essa adaptação. Nenhum arquivo do front-end foi alterado.
+
+### Fluxos completos e responsabilidades
+
+No cadastro de jogador, o navegador envia POST /jogadores. app.ts interpreta JSON e encaminha ao Router. A rota chama JogadorController.create, que seleciona e valida os quatro campos, e chama JogadorService.create. O Service usa prisma.jogador.create; o adapter grava no SQLite configurado. Depois que await conclui, o Controller responde 201. Na edição, o ID vem da URL e os campos vêm do corpo; na exclusão, somente o ID é necessário.
+
+No cadastro de clube, POST /auth/create chega a AuthController.create. clubeSchema valida, normaliza e compara as senhas. O Controller envia somente nome, usuario, email e senha ao AuthService. O Service verifica duplicidades, gera o hash e chama prisma.clube.create com select seguro. O Controller responde 201 com os campos públicos. P2002 resulta em 409; senha e hash não participam da resposta.
+
+### Preparação para a avaliação: Controllers e Routes
+
+| Pergunta | Como explicar |
+| --- | --- |
+| Onde a requisição é recebida? | Pelo servidor aberto em server.ts, processado pelo Express de app.ts. |
+| Como o Express encontra o Controller? | O prefixo de app.ts seleciona o Router; método HTTP e caminho selecionam seu handler. |
+| Onde os dados são extraídos? | Nos Controllers, por req.body e req.params.id. |
+| req.body e req.params são diferentes? | body contém o JSON enviado; params contém partes variáveis do caminho, como :id. |
+| Por que converter o ID? | Parâmetros da URL chegam como texto; o modelo e o Service trabalham com número inteiro. |
+| Controller e Service fazem o quê? | Controller valida o contrato HTTP e responde; Service executa operações de dados e regras correspondentes. |
+| Como enviar uma resposta? | Com res.status(codigo).json(objeto). |
+| Onde ficam os códigos HTTP? | Nos Controllers; erros de sintaxe do JSON também são tratados pelo parser padrão do Express. |
+| Como cadastrar um jogador? | POST, Router, Controller validando quatro campos, Service, Prisma, SQLite e resposta 201. |
+| Como atualizar? | PUT com ID na URL e os quatro campos no JSON; where localiza e data altera somente esses campos. |
+| Como excluir? | DELETE com ID; Prisma delete remove aquele registro ou gera P2025, convertido em 404. |
+| Como criar outro endpoint? | Definir método/caminho no Router e handler no Controller; chamar o Service se precisar de persistência. |
+
+### Preparação para a avaliação: clubes e cadastro
+
+| Pergunta | Como explicar |
+| --- | --- |
+| Onde está a estrutura de Clube? | Em prisma/schema.prisma; db push sincroniza o SQLite e generate atualiza o cliente tipado. |
+| Como se relaciona com Jogador? | Clube possui uma coleção de jogadores; cada jogador tem uma chave estrangeira para o clube, opcional apenas nesta transição. |
+| Qual é a função de clubeId? | Guardar a referência ao id de Clube; a FK impede apontar para um clube inexistente. |
+| Onde o cadastro é recebido? | Em AuthController.create, chamado por POST /auth/create. |
+| Onde é validado? | Em src/schemas/clube.schema.ts, utilizado pelo safeParse do Controller. |
+| Como impedir e-mails duplicados? | Normalizar o e-mail, consultar antes de criar e manter @unique no banco. |
+| Consulta prévia e @unique são equivalentes? | A consulta permite mensagem antecipada; @unique garante integridade inclusive quando duas requisições concorrem. |
+| Como a senha é armazenada? | Como hash BCrypt com salt e custo 10, no campo senha. |
+| Hash e criptografia diferem como? | Hash é uma transformação de uma via, verificada por comparação; criptografia permite recuperar o dado com uma chave. |
+| Por que não guardar confSenha? | Ela serve somente para verificar a digitação antes do cadastro e não é necessária depois. |
+| Por que não devolver senha/hash? | São dados de credencial sem finalidade na resposta pública; o select limita os campos retornados. |
+| Como persistir os dados? | O Service chama o Prisma Client, que utiliza o adapter para executar a operação no arquivo SQLite. |
+| Como acrescentar um campo? | Revisar schema e alteração segura do banco, regenerar cliente, ajustar Zod, Controller, Service e o contrato do front-end. |
+
+### Pendências e integração externa
+
+O projeto está em 4 de 8 etapas concluídas: 50% por contagem de etapas, sem equivalência entre os esforços de cada uma. A próxima etapa autorizável é a 5, com login, logout, JWT e cookies. A Etapa 6 tornará obrigatório o vínculo pelo clube autenticado e restringirá o acesso aos jogadores. O CRUD atual deve permanecer somente no desenvolvimento local.
+
+Número de camisa 1–99, unicidade por clube, posições fixas, ordenação e demais regras previstas permanecem para a Etapa 7. Não foram acrescentados filtros por posição, transferências, contratos, competições, partidas ou estatísticas.
+
+A API própria Express gerencia os dados do Mini BID. A API externa será um fornecedor de informações de clubes e escudos; não foi integrada agora. Foi preservada a proposta football-data.org da Etapa 1, cuja escolha e condições serão revistas na Etapa 7. A integração poderá ficar em src/services/clube-externo.service.ts, src/controller/clube-externo.controller.ts e src/routes/clube-externo.routes.ts, registrada em app.ts e disponibilizada ao front-end pela API própria.
+
+Não houve commit, push, publicação ou alteração fora de back/. Os testes não substituem a futura integração com o front-end, que não foi executada. A documentação final e os testes completos da aplicação permanecem para a Etapa 8. O desenvolvimento para ao concluir estas etapas, aguardando autorização para a Etapa 5.

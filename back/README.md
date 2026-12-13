@@ -25,6 +25,7 @@ O arquivo .env.example contém somente configurações genéricas:
 ~~~env
 DATABASE_URL="file:./dev.db"
 JWT_SECRET=
+FOOTBALL_DATA_API_TOKEN=
 ~~~
 
 Execute o comando abaixo em back/ para criar .env se necessário e gerar uma chave aleatória sem exibi-la. Valores existentes são preservados, incluindo uma JWT_SECRET já configurada.
@@ -61,6 +62,13 @@ npx --no-install prisma generate
 O schema fica em prisma/schema.prisma. A URL local cria o arquivo dev.db em back/. prisma.config.ts configura o CLI, e src/prisma/client.ts cria a conexão da aplicação. Em bancos existentes, revise alterações antes de sincronizar e não utilize flags de reset ou perda de dados.
 
 Bancos antigos com jogadores sem clube exigem uma decisão de migração antes de sincronizar o vínculo obrigatório; não atribua clubes arbitrariamente.
+
+Ao atualizar um banco anterior sem o índice de camisas, db push pode interromper pela inclusão da unicidade. Faça backup e confira se há números repetidos no mesmo clube antes de executar a criação aditiva abaixo. Ela não remove registros e falha se houver duplicidade; nesse caso, interrompa e alinhe a correção dos dados, sem renumerar jogadores arbitrariamente.
+
+~~~sh
+echo 'CREATE UNIQUE INDEX "Jogador_clubeId_numero_key" ON "Jogador"("clubeId", "numero");' | npx --no-install prisma db execute --stdin
+npx --no-install prisma db push
+~~~
 
 Se RUST_LOG estiver definido no ambiente, use info ao criar o SQLite. Em PowerShell, isso pode ser feito com $env:RUST_LOG = 'info' no terminal atual.
 
@@ -108,10 +116,18 @@ Routes encaminham as requisições, Controllers validam e respondem HTTP, e Serv
 | POST | /auth/create | 201, dados públicos do clube |
 | POST | /auth/login | 200, success e cookie |
 | POST | /auth/logout | 200, success e remoção do cookie |
+| GET | /clubes-externos | Público: 200, catálogo de nomes e escudos |
 
 Todas as rotas /jogadores exigem o cookie token. O middleware verifica assinatura HS256, expiração, ID válido e existência do clube, e disponibiliza res.locals.user ao Controller. O Service restringe suas operações pelo clube autenticado. Cadastro, login e logout permanecem públicos.
 
 Erros usam {"error":"mensagem"}: 400 para dados inválidos, 401 para credenciais incorretas ou autenticação ausente/inválida, 404 para jogador inexistente ou de outro clube, 409 para duplicidade e 500 para erro interno. Os dois casos de 404 têm a mesma resposta. JSON malformado pode receber uma resposta HTML genérica do Express, sem detalhes internos.
+
+## Regras dos jogadores
+
+- Número da camisa: inteiro de 1 a 99, no cadastro e na edição; valores inválidos recebem 400.
+- Camisa única por clube, garantida no banco por @@unique([clubeId, numero]); conflito recebe 409. Clubes diferentes podem repetir números, e a edição pode manter o próprio número.
+- Posições exatas: Goleiro, Defensor, Meio-campista e Atacante. Outros valores recebem 400.
+- A listagem retorna somente o elenco do clube autenticado, em ordem crescente de número. ID, data e clube proprietário não são editáveis pelo cliente.
 
 ## Exemplos essenciais
 
@@ -184,3 +200,27 @@ if (response.status === 401) redirect("/login");
 O exemplo se aplica a páginas e outros contextos do servidor Next.js que permitem essas APIs. No navegador, deixe o envio do cookie para credentials: "include". Use localhost nas duas URLs; a escuta local do back-end não é uma URL alternativa para os cookies.
 
 Trate 401 redirecionando para o login, inclusive quando o token expirar. Trate 404 como jogador indisponível, sem confundir com falta de autenticação. O UpdateJogadorDTO e o corpo do PUT devem conter nome, imagem, numero e posicao. Não envie clubeId para determinar a propriedade: o vínculo vem exclusivamente do token validado. Os arquivos do front-end não são alterados por este back-end.
+
+## Catálogo externo de clubes
+
+GET http://localhost:3001/clubes-externos consulta a football-data.org pelo back-end. É público e independente das contas cadastradas no Mini BID; os resultados não são gravados no SQLite.
+
+1. Faça o [cadastro gratuito](https://www.football-data.org/client/register) para obter uma chave.
+2. Configure FOOTBALL_DATA_API_TOKEN somente no .env do back-end e reinicie o servidor. Não envie a chave ao front-end nem a versione.
+3. Consulte /clubes-externos para obter o catálogo. Nenhuma chave externa é necessária para iniciar a aplicação ou utilizar cadastro, login e jogadores.
+
+O fornecedor inclui a Série A brasileira no [plano gratuito](https://www.football-data.org/coverage). O Service usa GET https://api.football-data.org/v4/competitions/BSA/teams com X-Auth-Token; o limite documentado é de [10 consultas por minuto](https://docs.football-data.org/general/v4/policies.html).
+
+Exemplo fictício de resposta:
+
+~~~json
+[
+  {"idExterno":123,"nome":"Clube Exemplo","escudo":"https://example.com/escudo.svg"}
+]
+~~~
+
+escudo pode ser null, e a lista pode estar vazia. No front-end, consulte o catálogo ao abrir a tela, exiba uma imagem alternativa quando não houver escudo e trate 502/503/504 como indisponibilidade temporária. Ausência de configuração, limite de consultas e falha de conexão retornam 503; timeout retorna 504; dados ou acesso rejeitados pelo fornecedor retornam 502. Essas falhas não bloqueiam as demais funcionalidades.
+
+O catálogo pode auxiliar o preenchimento do nome e a exibição de escudos, sem mudar os campos obrigatórios do cadastro nem associar idExterno ao ID interno de Clube. Mantenha o formulário manual disponível se a consulta falhar.
+
+Ao exibir os dados, inclua a atribuição “Football data provided by the Football-Data.org API”. Os [termos do fornecedor](https://www.football-data.org/about) também tratam da autorização dos respectivos titulares para uso dos escudos.

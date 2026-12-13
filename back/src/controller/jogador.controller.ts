@@ -5,6 +5,9 @@ import type { AuthPayload } from "../tipos/auth-payload.js";
 
 const jogadorService = new JogadorService();
 
+// As posições pertencem ao domínio do futebol, sem tabela ou CRUD separado.
+const posicoesPermitidas = ["Goleiro", "Defensor", "Meio-campista", "Atacante"];
+
 // Recebe HTTP, valida os dados básicos e delega a persistência ao Service.
 export class JogadorController {
 
@@ -13,7 +16,7 @@ export class JogadorController {
         try {
             const { nome, imagem, numero, posicao } = req.body ?? {};
             if (!this.dadosValidos(nome, imagem, numero, posicao)) {
-                return res.status(400).json({ error: "Informe nome, imagem e posição como textos não vazios e número como inteiro." });
+                return res.status(400).json({ error: "Informe nome e imagem não vazios, número inteiro de 1 a 99 e posição: Goleiro, Defensor, Meio-campista ou Atacante." });
             }
 
             // O proprietário vem exclusivamente do middleware, nunca de req.body.clubeId.
@@ -51,7 +54,7 @@ export class JogadorController {
         try {
             const { nome, imagem, numero, posicao } = req.body ?? {};
             if (!this.dadosValidos(nome, imagem, numero, posicao)) {
-                return res.status(400).json({ error: "Informe nome, imagem e posição como textos não vazios e número como inteiro." });
+                return res.status(400).json({ error: "Informe nome e imagem não vazios, número inteiro de 1 a 99 e posição: Goleiro, Defensor, Meio-campista ou Atacante." });
             }
 
             const user = res.locals.user as AuthPayload;
@@ -62,7 +65,7 @@ export class JogadorController {
         }
     }
 
-    // Devolve o array do Service em JSON, sem acrescentar filtros ou ordenação.
+    // Devolve o elenco do clube autenticado, ordenado pelo número da camisa no Service.
     async findAll(req: Request, res: Response) {
         try {
             const user = res.locals.user as AuthPayload;
@@ -92,13 +95,13 @@ export class JogadorController {
         }
     }
 
-    // Confere o contrato básico e os limites do tipo Int do Prisma, sem a regra de camisa 1–99.
+    // Confere os campos obrigatórios e as regras de camisa e posição no cadastro e na edição.
     private dadosValidos(nome: unknown, imagem: unknown, numero: unknown, posicao: unknown) {
         return typeof nome === "string" && nome.trim().length > 0
             && typeof imagem === "string" && imagem.trim().length > 0
-            && typeof posicao === "string" && posicao.trim().length > 0
+            && typeof posicao === "string" && posicoesPermitidas.includes(posicao)
             && typeof numero === "number" && Number.isInteger(numero)
-            && numero >= -2147483648 && numero <= 2147483647;
+            && numero >= 1 && numero <= 99;
     }
 
     // Traduz erros conhecidos sem devolver consultas, caminhos ou mensagens internas do banco.
@@ -108,7 +111,7 @@ export class JogadorController {
                 return res.status(404).json({ error: "Jogador não encontrado." });
             }
             if (erro.code === "P2002") {
-                return res.status(409).json({ error: "Conflito nos dados do jogador." });
+                return res.status(409).json({ error: "Número da camisa já utilizado neste clube." });
             }
         }
         return res.status(500).json({ error: "Não foi possível concluir a operação com jogadores." });

@@ -3,6 +3,7 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser';
 import { jogadorRoutes } from './routes/jogador.routes.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { clubeExternoRoutes } from './routes/clube-externo.routes.js';
 
 // Configura a API própria; server.ts é responsável por abrir a porta HTTP.
 const app = express();
@@ -24,5 +25,7 @@ app.use(cookieParser());
 app.use('/jogadores',jogadorRoutes);
 // Cadastro, login e logout permanecem públicos; /jogadores aplica seu próprio middleware.
 app.use('/auth', authRoutes);
+// A disponibilidade do fornecedor afeta apenas esta consulta pública.
+app.use('/clubes-externos', clubeExternoRoutes);
 
 export {app};

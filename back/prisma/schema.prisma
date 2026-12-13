@@ -33,4 +33,7 @@ model Jogador {
   // Todo jogador pertence a um clube; o vínculo vem do token validado, não do corpo HTTP.
   clubeId   Int
   clube     Clube    @relation(fields: [clubeId], references: [id])
+
+  // A camisa é única dentro do clube; clubes diferentes podem repetir o mesmo número.
+  @@unique([clubeId, numero])
 }

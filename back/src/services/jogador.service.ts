@@ -25,10 +25,11 @@ export class JogadorService {
         });
     }
 
-    // Retorna os jogadores do clube, sem filtros por posição ou ordenação definida.
+    // Retorna somente os jogadores do clube, em ordem crescente pelo número da camisa.
     async findAll(clubeId: number) {
         return await prisma.jogador.findMany({
             where: { clubeId },
+            orderBy: { numero: "asc" },
         });
     }
 

@@ -4,7 +4,7 @@ import { prisma } from "../prisma/client.js";
 export class JogadorService {
 
     // Cadastra os quatro atributos recebidos; o schema gera o ID e a data de cadastro.
-    async create(dados: { nome: string; numero: number; imagem: string; posicao: string; }) {
+    async create(dados: { nome: string; numero: number; imagem: string; posicao: string; }, clubeId: number) {
         // A seleção explícita evita repassar campos como id e createdAt ao Prisma.
         await prisma.jogador.create({
             data: {
@@ -12,34 +12,38 @@ export class JogadorService {
                 imagem: dados.imagem,
                 numero: dados.numero,
                 posicao: dados.posicao,
+                // O Controller fornece este ID a partir do middleware de autenticação.
+                clubeId,
             },
         });
     }
 
-    // Exclui pelo ID recebido; se não existir, o Prisma rejeita a operação com P2025.
-    async delete(id: number) {
+    // Exclui pelo ID e clube; ausência ou outro proprietário gera o mesmo P2025.
+    async delete(id: number, clubeId: number) {
         await prisma.jogador.delete({
-            where: { id },
+            where: { id, clubeId },
         });
     }
 
-    // Retorna todos os jogadores em um array, ainda sem filtros ou ordenação definida.
-    async findAll() {
-        return await prisma.jogador.findMany();
+    // Retorna os jogadores do clube, sem filtros por posição ou ordenação definida.
+    async findAll(clubeId: number) {
+        return await prisma.jogador.findMany({
+            where: { clubeId },
+        });
     }
 
-    // Busca pela chave primária recebida e retorna o jogador ou null quando não existir.
-    async findById(id: number) {
+    // Busca pelo ID e clube; retorna null se não existir ou pertencer a outro clube.
+    async findById(id: number, clubeId: number) {
         return await prisma.jogador.findUnique({
-            where: { id },
+            where: { id, clubeId },
         });
     }
 
-    // Atualiza os quatro atributos do jogador localizado por id; ausência gera P2025.
-    async update(id: number, dados: { nome: string; numero: number; imagem: string; posicao: string; }) {
-        // O ID participa apenas da busca; ID e createdAt ficam fora dos dados alteráveis.
+    // Atualiza somente o jogador do clube autenticado; ausência ou outro clube gera P2025.
+    async update(id: number, clubeId: number, dados: { nome: string; numero: number; imagem: string; posicao: string; }) {
+        // IDs e createdAt ficam fora dos dados alteráveis; clubeId participa apenas da busca.
         await prisma.jogador.update({
-            where: { id },
+            where: { id, clubeId },
             data: {
                 nome: dados.nome,
                 imagem: dados.imagem,

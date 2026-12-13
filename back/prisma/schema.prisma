@@ -30,8 +30,7 @@ model Jogador {
   posicao   String
   // Registra automaticamente a data de cadastro de cada jogador.
   createdAt DateTime @default(now())
-  // Transição sem autenticação: preserva jogadores sem clube e o CRUD das Etapas 2 e 3.
-  // Na Etapa 6, o vínculo será obrigatório e virá do clube autenticado, não do corpo HTTP.
-  clubeId   Int?
-  clube     Clube?   @relation(fields: [clubeId], references: [id])
+  // Todo jogador pertence a um clube; o vínculo vem do token validado, não do corpo HTTP.
+  clubeId   Int
+  clube     Clube    @relation(fields: [clubeId], references: [id])
 }

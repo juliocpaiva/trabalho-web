@@ -1,6 +1,6 @@
 # Mini BID — Back-end
 
-API acadêmica para cadastro de clubes e gerenciamento de jogadores. Possui cadastro, login e logout de clubes e CRUD de jogadores. O vínculo com clube ainda é opcional; proteção das rotas e autorização serão implementadas na Etapa 6. Uso somente em desenvolvimento local.
+API acadêmica para cadastro de clubes e gerenciamento de jogadores. Possui cadastro, login e logout de clubes e CRUD protegido. Todo jogador pertence a um clube, e cada clube acessa somente seu próprio elenco. Uso somente em desenvolvimento local.
 
 ## Tecnologias e pré-requisitos
 
@@ -60,6 +60,8 @@ npx --no-install prisma generate
 
 O schema fica em prisma/schema.prisma. A URL local cria o arquivo dev.db em back/. prisma.config.ts configura o CLI, e src/prisma/client.ts cria a conexão da aplicação. Em bancos existentes, revise alterações antes de sincronizar e não utilize flags de reset ou perda de dados.
 
+Bancos antigos com jogadores sem clube exigem uma decisão de migração antes de sincronizar o vínculo obrigatório; não atribua clubes arbitrariamente.
+
 Se RUST_LOG estiver definido no ambiente, use info ao criar o SQLite. Em PowerShell, isso pode ser feito com $env:RUST_LOG = 'info' no terminal atual.
 
 ## Execução
@@ -84,6 +86,8 @@ back/
 │   ├── controller/
 │   ├── routes/
 │   ├── services/
+│   ├── middleware/auth.middleware.ts
+│   ├── tipos/auth-payload.ts
 │   ├── schemas/clube.schema.ts
 │   └── prisma/client.ts
 ├── .env.example
@@ -105,7 +109,9 @@ Routes encaminham as requisições, Controllers validam e respondem HTTP, e Serv
 | POST | /auth/login | 200, success e cookie |
 | POST | /auth/logout | 200, success e remoção do cookie |
 
-Erros dos Controllers usam {"error":"mensagem"}: 400 para dados inválidos, 401 para credenciais incorretas, 404 para jogador inexistente, 409 para duplicidade e 500 para erro interno. JSON malformado pode receber uma resposta HTML genérica do Express, sem detalhes internos.
+Todas as rotas /jogadores exigem o cookie token. O middleware verifica assinatura HS256, expiração, ID válido e existência do clube, e disponibiliza res.locals.user ao Controller. O Service restringe suas operações pelo clube autenticado. Cadastro, login e logout permanecem públicos.
+
+Erros usam {"error":"mensagem"}: 400 para dados inválidos, 401 para credenciais incorretas ou autenticação ausente/inválida, 404 para jogador inexistente ou de outro clube, 409 para duplicidade e 500 para erro interno. Os dois casos de 404 têm a mesma resposta. JSON malformado pode receber uma resposta HTML genérica do Express, sem detalhes internos.
 
 ## Exemplos essenciais
 
@@ -146,7 +152,7 @@ Login e logout respondem {"success":true}. Usuário inexistente e senha incorret
 
 ## Integração com o front-end
 
-Login, logout e futuras requisições autenticadas devem usar credentials: "include":
+Login, logout e requisições a /jogadores feitas pelo navegador devem usar credentials: "include":
 
 ~~~js
 const response = await fetch("http://localhost:3001/auth/login", {
@@ -161,4 +167,20 @@ O navegador armazena o cookie token, com httpOnly, sameSite: "lax", path: "/" e 
 
 Para sair, envie POST /auth/logout com credentials: "include"; o cookie será removido. CORS permite http://localhost:3000 com credenciais.
 
-O UpdateJogadorDTO e o corpo do PUT devem conter nome, imagem, numero e posicao. O CRUD permanece sem proteção até a Etapa 6; o login ainda não restringe acesso aos jogadores.
+No servidor Next.js, credentials sozinho não encaminha os cookies do navegador. Leia os cookies da requisição e encaminhe o cabeçalho Cookie, como na Aula 18:
+
+~~~js
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+const cookieStore = await cookies();
+const response = await fetch("http://localhost:3001/jogadores", {
+  headers: { Cookie: cookieStore.toString() },
+  cache: "no-store"
+});
+if (response.status === 401) redirect("/login");
+~~~
+
+O exemplo se aplica a páginas e outros contextos do servidor Next.js que permitem essas APIs. No navegador, deixe o envio do cookie para credentials: "include". Use localhost nas duas URLs; a escuta local do back-end não é uma URL alternativa para os cookies.
+
+Trate 401 redirecionando para o login, inclusive quando o token expirar. Trate 404 como jogador indisponível, sem confundir com falta de autenticação. O UpdateJogadorDTO e o corpo do PUT devem conter nome, imagem, numero e posicao. Não envie clubeId para determinar a propriedade: o vínculo vem exclusivamente do token validado. Os arquivos do front-end não são alterados por este back-end.

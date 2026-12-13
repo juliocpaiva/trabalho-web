@@ -17,12 +17,12 @@ app.use(cors({
     origin: 'http://localhost:3000',
     credentials: true,
 }));
-// Disponibiliza os cookies recebidos; a verificação do token será acrescentada na Etapa 6.
+// Disponibiliza os cookies recebidos para a verificação no middleware de autenticação.
 app.use(cookieParser());
 
 // O Router recebe somente caminhos relativos, sem repetir este prefixo.
 app.use('/jogadores',jogadorRoutes);
-// Cadastro, login e logout; os endpoints de jogadores ainda não têm proteção.
+// Cadastro, login e logout permanecem públicos; /jogadores aplica seu próprio middleware.
 app.use('/auth', authRoutes);
 
 export {app};

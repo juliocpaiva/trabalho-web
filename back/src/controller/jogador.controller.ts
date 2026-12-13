@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { Prisma } from "../generated/prisma/client.js";
 import { JogadorService } from "../services/jogador.service.js";
+import type { AuthPayload } from "../tipos/auth-payload.js";
 
 const jogadorService = new JogadorService();
 
@@ -15,7 +16,9 @@ export class JogadorController {
                 return res.status(400).json({ error: "Informe nome, imagem e posição como textos não vazios e número como inteiro." });
             }
 
-            await jogadorService.create({ nome, imagem, numero, posicao });
+            // O proprietário vem exclusivamente do middleware, nunca de req.body.clubeId.
+            const user = res.locals.user as AuthPayload;
+            await jogadorService.create({ nome, imagem, numero, posicao }, user.id);
             return res.status(201).json({ message: "Jogador cadastrado com sucesso." });
         } catch (erro) {
             return this.tratarErro(res, erro);
@@ -30,7 +33,8 @@ export class JogadorController {
         }
 
         try {
-            await jogadorService.delete(id);
+            const user = res.locals.user as AuthPayload;
+            await jogadorService.delete(id, user.id);
             return res.status(200).json({ message: "Jogador excluído com sucesso." });
         } catch (erro) {
             return this.tratarErro(res, erro);
@@ -50,7 +54,8 @@ export class JogadorController {
                 return res.status(400).json({ error: "Informe nome, imagem e posição como textos não vazios e número como inteiro." });
             }
 
-            await jogadorService.update(id, { nome, imagem, numero, posicao });
+            const user = res.locals.user as AuthPayload;
+            await jogadorService.update(id, user.id, { nome, imagem, numero, posicao });
             return res.status(200).json({ message: "Jogador atualizado com sucesso." });
         } catch (erro) {
             return this.tratarErro(res, erro);
@@ -60,7 +65,8 @@ export class JogadorController {
     // Devolve o array do Service em JSON, sem acrescentar filtros ou ordenação.
     async findAll(req: Request, res: Response) {
         try {
-            const jogadores = await jogadorService.findAll();
+            const user = res.locals.user as AuthPayload;
+            const jogadores = await jogadorService.findAll(user.id);
             return res.status(200).json(jogadores);
         } catch (erro) {
             return this.tratarErro(res, erro);
@@ -75,7 +81,8 @@ export class JogadorController {
         }
 
         try {
-            const jogador = await jogadorService.findById(id);
+            const user = res.locals.user as AuthPayload;
+            const jogador = await jogadorService.findById(id, user.id);
             if (!jogador) {
                 return res.status(404).json({ error: "Jogador não encontrado." });
             }

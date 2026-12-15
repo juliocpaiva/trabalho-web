@@ -12,5 +12,4 @@ export default async function EditarJogadorPage({ params }: Props) {
   const { id } = await params;
 
   
-
 }

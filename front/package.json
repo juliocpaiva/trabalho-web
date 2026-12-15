@@ -9,9 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "i": "^0.3.7",
     "next": "16.4.6",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "react-hot-toast": "^2.6.1",
+    "sonner": "^2.0.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "20",

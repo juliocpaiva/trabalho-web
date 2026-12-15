@@ -1,0 +1,74 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 32px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.titulo {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 1.5rem;
+  color: #3b3b3b;
+}
+
+.campo input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem;
+  font-family: inherit;
+  color: #222222;
+  background: #fafafa;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: #3b3b3b;
+  box-shadow: 0 0 0 3px rgba(59, 59, 59, 0.15);
+}
+
+.botao {
+  padding: 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: #3b3b3b;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.botao:hover {
+  background: #555555;
+}
+
+.rodape {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #555555;
+}
+
+.rodape a {
+  color: #3b3b3b;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .form {
+    margin: 24px 16px;
+    padding: 24px;
+    width: auto;
+  }
+}

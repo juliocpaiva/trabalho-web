@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {  Toaster } from "sonner";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import {Montserrat} from 'next/font/google';
@@ -27,7 +28,8 @@ export default function RootLayout({
       <body>
       <Header />
         {children}
-      <Footer />  
+      <Footer /> 
+      <Toaster/> 
       </body>
     </html>
   );

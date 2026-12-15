@@ -1,5 +1,4 @@
 import {Jogador, CreateJogadorDTO, UpdateJogadorDTO} from "@/tipos/jogador";
-import { json } from "stream/consumers";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL;

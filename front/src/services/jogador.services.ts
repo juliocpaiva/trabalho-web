@@ -1,4 +1,5 @@
 import {Jogador, CreateJogadorDTO, UpdateJogadorDTO} from "@/tipos/jogador";
+import { json } from "stream/consumers";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL;
@@ -14,21 +15,66 @@ export async function getJogadores(): Promise<Jogador[]>
 }
 
 export async function getJogador(id: string): Promise<Jogador> {
+  const response = await fetch(`${API_URL}/jogadores/${id}`, {
+    credentials: "include"
+  });
 
+  if (!response.ok)
+  {
+    throw new Error("Erro ao atualizar jogadores(as)")
+  }
+
+  return await response.json();
+  
 }
 
 export async function createJogadores(jogador: CreateJogadorDTO): Promise<void>
 {
+  const response = await fetch(`${API_URL}/jogadores/createJogadores`, {
+    method: "POST",
+    credentials: "include",
+    headers:{
+      "Content-type": "application/json"
+    },
+    body: JSON.stringify(jogador)
+  });
 
+  if (!response.ok)
+  {
+    throw new Error("Erro ao criar usuario")
+  }
 }
 
 
 export async function updateJogador(id: number, jogador: UpdateJogadorDTO): Promise<void>
 {
+  const response = await fetch(`${API_URL}/jogadores/${id}`, {
+    method: "PUT",
+    credentials: "include",
+    headers:{
+      "Content-type": "application/json"
+    },
+    body: JSON.stringify(jogador)
+  });
 
+  if (!response.ok)
+  {
+    throw new Error("Erro ao atualizar jogadores(as)")
+  }
+  
 }
 
 export async function deleteJogador(id: number): Promise<void>
 {
+  const response = await fetch(`${API_URL}/jogadores/${id}`, {
+    method: "DELETE",
+    credentials: "include"
 
+  });
+
+  if (!response.ok)
+  {
+    throw new Error("Erro ao atualizar jogadores(as)")
+  }
+  
 }

@@ -42,7 +42,7 @@
   font-family: inherit;
   font-weight: 600;
   color: #ffffff;
-  background: #3b3b3b;
+  background: #338230;
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -50,7 +50,7 @@
 }
 
 .botao:hover {
-  background: #555555;
+  background: #31af38;
 }
 body{
   background-color: black;

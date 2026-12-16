@@ -32,11 +32,11 @@ export default function Logar(){
             return;
         }
         
-        //Mandar para o servidor do megabrain
+        //Mandar para o servidor 
         try{
             await login ({usuario,senha});
             toast.success("Login realizado com sucesso")
-            router.push('/jogadores');
+            router.replace("/jogadores"); ;
             router.refresh()
 
         }

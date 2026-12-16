@@ -4,7 +4,7 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL;
 
 
-//Exemplo já implementado
+//Exemplo já implementado - CRUD completo
 export async function getJogadores(): Promise<Jogador[]>
 {   
     
@@ -15,7 +15,7 @@ export async function getJogadores(): Promise<Jogador[]>
     if(!response.ok)
     {
       const corpo = await response.text();
-      throw new Error(`Erro ao buscar Jogadores Corpo ${corpo}`);
+      throw new Error(`Erro ao buscar Jogadores  ${corpo}`);
     }
     const dados = await response.json();
     console.log("dados da API:", dados);
@@ -52,7 +52,7 @@ export async function createJogadores(jogador: CreateJogadorDTO): Promise<void>
 
   if (!response.ok)
   {
-    throw new Error("Erro ao criar usuario")
+    throw new Error("Erro ao criar Jogador")
   }
 }
 
@@ -85,7 +85,7 @@ export async function deleteJogador(id: number): Promise<void>
 
   if (!response.ok)
   {
-    throw new Error("Erro ao atualizar jogadores(as)")
+    throw new Error("Erro ao atualizar deletar(as)")
   }
   
 }

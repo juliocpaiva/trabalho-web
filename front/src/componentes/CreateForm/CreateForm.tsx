@@ -38,7 +38,7 @@ export default function Create(){
             return;
         }
         
-        //Mandar para o servidor do megabrain
+        //Mandar para o servidor
         try{
             await createClube ({nome,usuario,email,senha,confSenha});
             toast.success("Cadastro realizado com sucesso")

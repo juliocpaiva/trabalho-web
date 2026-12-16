@@ -3,19 +3,7 @@ import { ClubeExterno } from "@/tipos/clube-externo";
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL;
 
-
-export async function clubeexterno(id: string): Promise<ClubeExterno[]> {
-  const response = await fetch(`${API_URL}/clube-externos/${id}`)
-
-  if (!response.ok)
-  {
-    throw new Error("Erro no catalago de clubes externos")
-  }
-  
-
-  return await response.json();
-  
-}
+  //Carrega a lista dos clubes da API externa do Catalogo
 export async function getClubesExternos(): Promise<ClubeExterno[]>
 {   
     
@@ -31,7 +19,5 @@ export async function getClubesExternos(): Promise<ClubeExterno[]>
     const dados = await response.json();
     console.log("dados da API:", dados);
     return dados;
-
     
-
 }

@@ -52,13 +52,14 @@ export default function JogadorForm({ jogador }: Props) {
       toast.error("Selecione a posição.");
       return;
     }
-
+        //Dados que serão enviados ao Back
         const payload = {
             nome,
             imagem,
             numero,
             posicao
         };
+        //Duas confições para criar se o jogador não existe, ou atualizar quando ele ja existe
         try {
           if (jogador) {
             await updateJogador(jogador.id, payload);

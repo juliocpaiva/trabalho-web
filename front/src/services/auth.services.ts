@@ -4,9 +4,10 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL;
 
 
-//Exemplo já implementado
+//Criar um clube - Cadastro
 export async function createClube(dados: CreateClubeDTO): Promise<Clube>
 {
+  //Requisição HTTP para o back
   const response = await fetch(`${API_URL}/auth/create`, {
     method: "POST",
     credentials: "include",
@@ -26,6 +27,7 @@ export async function createClube(dados: CreateClubeDTO): Promise<Clube>
 
 }
 
+//Login do Clube - Logar
 export async function login(dados: LoginDTO): Promise<void> {
   const response = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
@@ -42,7 +44,7 @@ export async function login(dados: LoginDTO): Promise<void> {
   }
   
 }
-
+//Logout - Sair do login 
 export async function logout(): Promise<void>
 {
   const response = await fetch(`${API_URL}/auth/logout`, {

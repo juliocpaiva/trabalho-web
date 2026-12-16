@@ -38,6 +38,7 @@ export const clubeSchema = z
       .string({ error: "Confirme a senha." })
       .min(1, "Confirme a senha."),
   })
+  //Cria uma regra personalizada para conferir a senha e a confSenha
   .refine((dados) => dados.senha === dados.confSenha, {
     message: "A senha e a confirmação devem ser iguais.",
     path: ["confSenha"],

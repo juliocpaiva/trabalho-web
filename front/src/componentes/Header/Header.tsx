@@ -11,8 +11,8 @@ export default async function Header(){
         <header className='header'>
                 <nav>
                     <ul>
-                        <li><a href="#">Sobre</a></li>| 
-                        <li><a href="http://localhost:3000/catalogo">Mini-BID</a></li>
+                        <li><Link href="/sobre">Sobre</Link></li>
+                        <li><Link href="/catalogo">Mini-BID</Link></li>
                     </ul>
                 </nav>
                 <div>

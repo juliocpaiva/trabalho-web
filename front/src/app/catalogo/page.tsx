@@ -28,6 +28,7 @@ export default async function CatalogoPage() {
         {clubes.map((clube) => (
           <div key={clube.idExterno} className="catalogo-card">
             {clube.escudo ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={clube.escudo} alt={`Escudo do ${clube.nome}`} />
             ) : (
               <div className="catalogo-sem-escudo">⚽</div>

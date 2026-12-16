@@ -1,0 +1,14 @@
+.header button {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.header button:hover {
+  color: #6fd08c;
+  text-decoration: underline;
+}

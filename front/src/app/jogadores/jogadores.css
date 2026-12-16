@@ -1,0 +1,38 @@
+.pagina-jogadores {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.pagina-cabecalho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.pagina-cabecalho h1 {
+  margin: 0;
+  color: #dae5e0;
+}
+body {
+  background: #262222;
+  color: #d7c7c7;
+}
+
+.btn-adicionar {
+  padding: 10px 18px;
+  color: #ffffff;
+  background: #1f8a3b;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-adicionar:hover {
+  filter: brightness(1.1);
+}

@@ -6,10 +6,22 @@ const API_URL =
 
 //Exemplo já implementado
 export async function getJogadores(): Promise<Jogador[]>
-{
-    const response = await fetch(`${API_URL}/jogadores`);
+{   
+    
+    const response = await fetch(`${API_URL}/jogadores`, {
+    credentials: "include"
+    });
+
+    if(!response.ok)
+    {
+      const corpo = await response.text();
+      throw new Error(`Erro ao buscar Jogadores Corpo ${corpo}`);
+    }
     const dados = await response.json();
+    console.log("dados da API:", dados);
     return dados;
+
+    
 
 }
 
@@ -29,7 +41,7 @@ export async function getJogador(id: string): Promise<Jogador> {
 
 export async function createJogadores(jogador: CreateJogadorDTO): Promise<void>
 {
-  const response = await fetch(`${API_URL}/jogadores/createJogadores`, {
+  const response = await fetch(`${API_URL}/jogadores`, {
     method: "POST",
     credentials: "include",
     headers:{

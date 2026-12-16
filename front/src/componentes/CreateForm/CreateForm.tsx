@@ -54,7 +54,7 @@ export default function Create(){
 
     return(
             
-        <form onSubmit={handleSubmit} className="create-form">
+        <form onSubmit={handleSubmit} className={styles.form}>
             
             {/* Validação da Email*/}
             <div className={styles.campo}>

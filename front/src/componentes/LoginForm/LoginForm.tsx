@@ -6,7 +6,7 @@ import { useState } from "react";
 import { login } from "@/services/auth.services";
 import { toast } from "sonner";
 import Link from "next/link";
-
+import "@/componentes/LoginForm/LoginForm.css"
 export default function Logar(){
 
     const [usuario,setUsuario] = useState("")
@@ -37,6 +37,7 @@ export default function Logar(){
             await login ({usuario,senha});
             toast.success("Login realizado com sucesso")
             router.push('/jogadores');
+            router.refresh()
 
         }
         catch (error)
@@ -68,7 +69,7 @@ export default function Logar(){
                     aria-label="Senha"
                     />
             </div>
-            <button type="submit">
+            <button type="submit" className="button-submit">
                 Entrar
             </button>
             <p>

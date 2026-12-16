@@ -52,6 +52,9 @@
 .botao:hover {
   background: #555555;
 }
+body{
+  background-color: black;
+}
 
 .rodape {
   margin: 0;
@@ -63,12 +66,4 @@
 .rodape a {
   color: #3b3b3b;
   font-weight: 600;
-}
-
-@media (max-width: 480px) {
-  .form {
-    margin: 24px 16px;
-    padding: 24px;
-    width: auto;
-  }
 }

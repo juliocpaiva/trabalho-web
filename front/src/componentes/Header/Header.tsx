@@ -12,7 +12,7 @@ export default async function Header(){
                 <nav>
                     <ul>
                         <li><a href="#">Sobre</a></li>| 
-                        <li><a href="#">Mini-BID</a></li>
+                        <li><a href="http://localhost:3000/catalogo">Mini-BID</a></li>
                     </ul>
                 </nav>
                 <div>
